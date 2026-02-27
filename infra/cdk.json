@@ -1,0 +1,6 @@
+{
+  "app": "npx ts-node bin/docbrief.ts",
+  "context": {
+    "@aws-cdk/core:stackRelativeExports": true
+  }
+}

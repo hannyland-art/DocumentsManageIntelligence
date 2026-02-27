@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,sqs,dynamodb
+      - DEFAULT_REGION=us-east-1
+    volumes:
+      - "./localstack-init:/etc/localstack/init/ready.d"
+      - "localstack-data:/var/lib/localstack"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  bff:
+    build:
+      context: .
+      dockerfile: services/bff/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - BFF_PORT=3001
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - S3_ENDPOINT=http://localstack:4566
+      - DYNAMO_ENDPOINT=http://localstack:4566
+      - S3_BUCKET=docbrief-documents
+      - DOCUMENTS_TABLE=docbrief-documents
+      - AUDIT_TABLE=docbrief-audit
+      - NOVA_LITE_MODEL_ID=amazon.nova-2-lite-v1:0
+      - AI_WORKER_URL=http://ai-worker:3002
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: services/ai-worker/Dockerfile
+    ports:
+      - "3002:3002"
+    environment:
+      - WORKER_PORT=3002
+      - WORKER_MODE=http
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_ENDPOINT=http://localstack:4566
+      - S3_BUCKET=docbrief-documents
+      - DYNAMODB_TABLE=docbrief-documents
+      - NOVA_LITE_MODEL_ID=amazon.nova-2-lite-v1:0
+      - SQS_QUEUE_URL=http://localstack:4566/000000000000/docbrief-queue
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - bff
+
+volumes:
+  localstack-data:

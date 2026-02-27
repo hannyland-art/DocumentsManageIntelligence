@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+.env
+*.js.map
+*.d.ts
+!shared/*.d.ts
+.cdk.staging/
+cdk.out/
+.DS_Store
+Thumbs.db
